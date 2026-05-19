@@ -1,1 +1,5 @@
 .venv/
+models/
+train/model.pth
+__pycache__/
+
