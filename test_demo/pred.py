@@ -3,7 +3,6 @@ import torch.nn as nn
 import numpy as np
 import os
 
-# 1. 定义与训练时结构完全一致的模型
 class Mymodel(nn.Module):
     def __init__(self, input_size, hidden_size, num_layers, batch_first=True, dropout=0.2):
         super(Mymodel, self).__init__()
@@ -18,68 +17,106 @@ class Mymodel(nn.Module):
         out = self.fc(out[:, -1, :])
         return out
 
-# 2. 递归自回归预测函数
+class moving_avg(nn.Module):
+    """
+    Moving average block to highlight the trend of time series
+    """
+    def __init__(self, kernel_size, stride):
+        super(moving_avg, self).__init__()
+        self.kernel_size = kernel_size
+        self.avg = nn.AvgPool1d(kernel_size=kernel_size, stride=stride, padding=0)
+
+    def forward(self, x):
+        # padding on the both ends of time series
+        front = x[:, 0:1, :].repeat(1, (self.kernel_size - 1) // 2, 1)
+        end = x[:, -1:, :].repeat(1, (self.kernel_size - 1) // 2, 1)
+        x = torch.cat([front, x, end], dim=1)
+        x = self.avg(x.permute(0, 2, 1))
+        x = x.permute(0, 2, 1)
+        return x
+
+
+class series_decomp(nn.Module):
+    """
+    Series decomposition block
+    """
+    def __init__(self, kernel_size):
+        super(series_decomp, self).__init__()
+        self.moving_avg = moving_avg(kernel_size, stride=1)
+
+    def forward(self, x):
+        moving_mean = self.moving_avg(x)
+        res = x - moving_mean
+        return res, moving_mean
+
+class DLinear(nn.Module):
+    """
+    DLinear
+    """
+    def __init__(self, configs):
+        super(DLinear, self).__init__()
+        self.seq_len = configs.seq_len
+        self.pred_len = configs.pred_len
+
+        kernel_size = configs.kernel_size
+        self.decompsition = series_decomp(kernel_size)
+        self.input_norm = nn.BatchNorm1d(configs.enc_in)
+        self.individual = configs.individual
+        self.channels = configs.enc_in
+
+        if self.individual:
+            self.Linear_Seasonal = nn.ModuleList()
+            self.Linear_Trend = nn.ModuleList()
+            self.Linear_Decoder = nn.ModuleList()
+            for i in range(self.channels):
+                self.Linear_Seasonal.append(nn.Linear(self.seq_len,self.pred_len))
+                self.Linear_Seasonal[i].weight = nn.Parameter((1/self.seq_len)*torch.ones([self.pred_len,self.seq_len]))
+                self.Linear_Trend.append(nn.Linear(self.seq_len,self.pred_len))
+                self.Linear_Trend[i].weight = nn.Parameter((1/self.seq_len)*torch.ones([self.pred_len,self.seq_len]))
+                self.Linear_Decoder.append(nn.Linear(self.seq_len,self.pred_len))
+        else:
+            self.Linear_Seasonal = nn.Linear(self.seq_len,self.pred_len)
+            self.Linear_Trend = nn.Linear(self.seq_len,self.pred_len)
+            self.Linear_Decoder = nn.Linear(self.seq_len,self.pred_len)
+            self.Linear_Seasonal.weight = nn.Parameter((1/self.seq_len)*torch.ones([self.pred_len,self.seq_len]))
+            self.Linear_Trend.weight = nn.Parameter((1/self.seq_len)*torch.ones([self.pred_len,self.seq_len]))
+
+    def forward(self, x):
+        x = x.permute(0, 2, 1)
+        x = self.input_norm(x)
+        x = x.permute(0, 2, 1)
+        seasonal_init, trend_init = self.decompsition(x)
+        seasonal_init, trend_init = seasonal_init.permute(0,2,1), trend_init.permute(0,2,1)
+        if self.individual:
+            seasonal_output = torch.zeros([seasonal_init.size(0),seasonal_init.size(1),self.pred_len],dtype=seasonal_init.dtype).to(seasonal_init.device)
+            trend_output = torch.zeros([trend_init.size(0),trend_init.size(1),self.pred_len],dtype=trend_init.dtype).to(trend_init.device)
+            for i in range(self.channels):
+                seasonal_output[:,i,:] = self.Linear_Seasonal[i](seasonal_init[:,i,:])
+                trend_output[:,i,:] = self.Linear_Trend[i](trend_init[:,i,:])
+        else:
+            seasonal_output = self.Linear_Seasonal(seasonal_init)
+            trend_output = self.Linear_Trend(trend_init)
+
+        x = seasonal_output + trend_output
+        return x.permute(0,2,1)
+
 def predict_future(model, hist_data, predict_steps, device='cpu'):
-    """
-    给定历史时间步，以自回归方式滚动预测未来指定步长的数据
-    """
     model.eval()
-    # 将初始数据拷贝过去：(batch_size, seq_len, features)
     current_seq = hist_data.clone().to(device)
     predictions = []
     
     with torch.no_grad():
         for _ in range(predict_steps):
-            # 将目前拥有的序列喂入模型，预测下一个步长 (batch_size, features)
             next_step = model(current_seq)
-            predictions.append(next_step.unsqueeze(1)) # (batch_size, 1, features)
+            predictions.append(next_step.unsqueeze(1)) 
             
-            # 【滑动窗口】保持序列长度不变。丢弃最老的时间步，拼接新预测的时间步
-            # 这样保证每次输入模型的视野长度是一致的
             current_seq = torch.cat([current_seq[:, 1:, :], next_step.unsqueeze(1)], dim=1)
             
-    # 将所有未来步长组合成一个大 Tensor，形状为 (batch_size, predict_steps, features)
-    return torch.cat(predictions, dim=1).npy()
+    return torch.cat(predictions, dim=1)
 
-if __name__ == "__main__":
-    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    
-    # --- 步骤 1: 准备数据 ---
-    # 根据你的目录文件结构，读取输入的 hist_96.npy 历史数据
-    hist_file = "hist_96.npy"
-    if not os.path.exists(hist_file):
-        print(f"Error: 找不到 {hist_file}。请确保运行终端的当前目录为 test_demo。")
-        exit()
-        
-    hist_data_np = np.load(hist_file)
-    batch_size, seq_len, input_size = hist_data_np.shape
-    print(f"载入历史数据成功: 形状 {hist_data_np.shape} (Batch={batch_size}, 历史步长={seq_len}, 特征数={input_size})")
+def Dlinear_predict(model, hist_data, predict_steps, device='cpu'):
+    model.eval()
+    with torch.no_grad():
+        predictions = model(hist_data.to(device))
+    return predictions[:, :predict_steps, :]
 
-    # --- 步骤 2: 准备模型并加载权重 ---
-    # 定义模型，注意这里的 hidden_size=128 和 num_layers=2 必须和你之前 train/test.ipynb 里用的配置保持完全一致
-    model = Mymodel(input_size=input_size, hidden_size=128, num_layers=2).to(device)
-    
-    # 刚才模型保存在了 ../train/model.pth 里
-    weight_path = "../train/model.pth"
-    if os.path.exists(weight_path):
-        model.load_state_dict(torch.load(weight_path, map_location=device))
-        print("模型权重加载成功！")
-    else:
-        print(f"警告：找不到模型权重 {weight_path}，将采用随机初始化作为示范。")
-
-    # --- 步骤 3: 循环预测不同的步长 ---
-    horizons = [96, 192, 336, 720]
-    hist_tensor = torch.tensor(hist_data_np, dtype=torch.float32)
-    
-    print("-" * 30)
-    for h in horizons:
-        print(f"开始预测未来 {h} 个时间步...")
-        
-        # 预测
-        pred_tensor = predict_future(model, hist_tensor, predict_steps=h, device=device)
-        pred_np = pred_tensor.cpu().numpy()
-        
-        # 保存：文件名如 pred_96.npy
-        save_path = f"pred_{h}.npy"
-        np.save(save_path, pred_np)
-        print(f"  -> 生成完毕! 已保存至 {save_path} ，形状为 {pred_np.shape}")
