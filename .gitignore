@@ -2,4 +2,4 @@
 models/
 train/model.pth
 __pycache__/
-
+modelnet40_train_data/
