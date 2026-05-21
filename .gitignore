@@ -1,5 +1,6 @@
 .venv/
-models/
-train/model.pth
+task2/models/
+task2/train/model.pth
 __pycache__/
 modelnet40_train_data/
+task1/modelnet40_normal_resampled

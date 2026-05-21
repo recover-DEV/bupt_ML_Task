@@ -73,7 +73,7 @@ def main() -> None:
 	args = parser.parse_args()
 
 	if args.file is None:
-		default_file = Path(__file__).resolve().parent / "modelnet40_train_data" / "modelnet40_normal_resampled" / "airplane" / "airplane_0002.txt"
+		default_file = Path(__file__).resolve().parent / "modelnet40_normal_resampled" / "airplane" / "airplane_0005.txt"
 		file_path = default_file
 	else:
 		file_path = Path(args.file)
