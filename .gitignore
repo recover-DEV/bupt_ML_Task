@@ -4,3 +4,9 @@ task2/train/model.pth
 __pycache__/
 modelnet40_train_data/
 task1/modelnet40_normal_resampled
+task1/checkpoints/
+task1/predictions.csv
+.idea/
+task1pro/modelnet40_normal_resampled
+task1pro/checkpoints/
+task1pro/predictions.csv
