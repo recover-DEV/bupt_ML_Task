@@ -1,0 +1,299 @@
+PointMLP ModelNet40 预测结果分析报告
+============================================================
+报告文件: ./prediction_report.txt
+预测 CSV: ./predictions.csv
+
+总体指标
+------------------------------------------------------------
+OA   : 93.395%
+mAcc : 90.641%
+正确数: 2305 / 2468
+错误数: 163
+
+逐类分类报告
+------------------------------------------------------------
+              precision    recall  f1-score   support
+
+    airplane      1.000     1.000     1.000       100
+     bathtub      1.000     0.980     0.990        50
+         bed      0.990     0.990     0.990       100
+       bench      0.938     0.750     0.833        20
+   bookshelf      0.952     0.990     0.971       100
+      bottle      0.970     0.980     0.975       100
+        bowl      0.850     0.850     0.850        20
+         car      0.990     1.000     0.995       100
+       chair      0.990     0.980     0.985       100
+        cone      1.000     1.000     1.000        20
+         cup      0.609     0.700     0.651        20
+     curtain      0.905     0.950     0.927        20
+        desk      0.818     0.942     0.876        86
+        door      1.000     1.000     1.000        20
+     dresser      0.778     0.895     0.832        86
+  flower_pot      0.118     0.100     0.108        20
+   glass_box      0.990     0.960     0.975       100
+      guitar      1.000     1.000     1.000       100
+    keyboard      0.952     1.000     0.976        20
+        lamp      1.000     0.900     0.947        20
+      laptop      1.000     1.000     1.000        20
+      mantel      0.980     0.970     0.975       100
+     monitor      0.971     1.000     0.985       100
+ night_stand      0.859     0.709     0.777        86
+      person      1.000     1.000     1.000        20
+       piano      1.000     0.960     0.980       100
+       plant      0.871     0.880     0.876       100
+       radio      1.000     0.800     0.889        20
+  range_hood      0.979     0.950     0.964       100
+        sink      1.000     0.900     0.947        20
+        sofa      0.980     1.000     0.990       100
+      stairs      0.905     0.950     0.927        20
+       stool      0.900     0.900     0.900        20
+       table      0.857     0.840     0.848       100
+        tent      1.000     0.950     0.974        20
+      toilet      0.980     1.000     0.990       100
+    tv_stand      0.902     0.920     0.911       100
+        vase      0.860     0.860     0.860       100
+    wardrobe      1.000     0.800     0.889        20
+        xbox      0.818     0.900     0.857        20
+
+    accuracy                          0.934      2468
+   macro avg      0.918     0.906     0.911      2468
+weighted avg      0.935     0.934     0.933      2468
+
+
+最常见混淆模式
+------------------------------------------------------------
+night_stand -> dresser: 17
+table -> desk: 16
+flower_pot -> plant: 12
+plant -> flower_pot: 11
+dresser -> night_stand: 8
+vase -> cup: 8
+flower_pot -> vase: 5
+cup -> vase: 4
+night_stand -> table: 4
+bowl -> vase: 3
+desk -> table: 3
+piano -> table: 3
+radio -> tv_stand: 3
+vase -> flower_pot: 3
+bottle -> vase: 2
+chair -> stool: 2
+night_stand -> tv_stand: 2
+range_hood -> tv_stand: 2
+tv_stand -> table: 2
+tv_stand -> dresser: 2
+vase -> bottle: 2
+wardrobe -> xbox: 2
+bathtub -> bowl: 1
+bed -> table: 1
+bench -> tv_stand: 1
+bench -> bed: 1
+bench -> night_stand: 1
+bench -> sofa: 1
+bench -> xbox: 1
+bookshelf -> mantel: 1
+cup -> bowl: 1
+cup -> flower_pot: 1
+curtain -> monitor: 1
+desk -> sofa: 1
+desk -> night_stand: 1
+dresser -> desk: 1
+flower_pot -> cup: 1
+glass_box -> curtain: 1
+glass_box -> dresser: 1
+glass_box -> range_hood: 1
+glass_box -> tv_stand: 1
+lamp -> range_hood: 1
+lamp -> plant: 1
+mantel -> bookshelf: 1
+mantel -> xbox: 1
+mantel -> tv_stand: 1
+night_stand -> desk: 1
+night_stand -> glass_box: 1
+piano -> monitor: 1
+plant -> keyboard: 1
+radio -> bottle: 1
+range_hood -> car: 1
+range_hood -> mantel: 1
+range_hood -> stairs: 1
+sink -> bookshelf: 1
+sink -> toilet: 1
+stairs -> curtain: 1
+stool -> chair: 1
+stool -> table: 1
+tent -> toilet: 1
+tv_stand -> bookshelf: 1
+tv_stand -> stairs: 1
+tv_stand -> bench: 1
+tv_stand -> monitor: 1
+vase -> bowl: 1
+wardrobe -> bookshelf: 1
+wardrobe -> dresser: 1
+xbox -> dresser: 1
+xbox -> bookshelf: 1
+
+全部错误样本
+------------------------------------------------------------
+bathtub_0127, bathtub, bowl
+bed_0564, bed, table
+bench_0175, bench, tv_stand
+bench_0180, bench, bed
+bench_0184, bench, night_stand
+bench_0191, bench, sofa
+bench_0193, bench, xbox
+bookshelf_0631, bookshelf, mantel
+bottle_0375, bottle, vase
+bottle_0434, bottle, vase
+bowl_0067, bowl, vase
+bowl_0074, bowl, vase
+bowl_0082, bowl, vase
+chair_0907, chair, stool
+chair_0920, chair, stool
+cup_0081, cup, vase
+cup_0083, cup, bowl
+cup_0085, cup, flower_pot
+cup_0088, cup, vase
+cup_0090, cup, vase
+cup_0093, cup, vase
+curtain_0149, curtain, monitor
+desk_0202, desk, table
+desk_0242, desk, table
+desk_0243, desk, sofa
+desk_0251, desk, table
+desk_0265, desk, night_stand
+dresser_0212, dresser, night_stand
+dresser_0233, dresser, desk
+dresser_0236, dresser, night_stand
+dresser_0253, dresser, night_stand
+dresser_0259, dresser, night_stand
+dresser_0269, dresser, night_stand
+dresser_0272, dresser, night_stand
+dresser_0277, dresser, night_stand
+dresser_0282, dresser, night_stand
+flower_pot_0150, flower_pot, plant
+flower_pot_0151, flower_pot, plant
+flower_pot_0152, flower_pot, plant
+flower_pot_0153, flower_pot, vase
+flower_pot_0154, flower_pot, plant
+flower_pot_0155, flower_pot, vase
+flower_pot_0156, flower_pot, plant
+flower_pot_0157, flower_pot, plant
+flower_pot_0159, flower_pot, vase
+flower_pot_0160, flower_pot, vase
+flower_pot_0161, flower_pot, plant
+flower_pot_0162, flower_pot, cup
+flower_pot_0163, flower_pot, vase
+flower_pot_0164, flower_pot, plant
+flower_pot_0165, flower_pot, plant
+flower_pot_0166, flower_pot, plant
+flower_pot_0168, flower_pot, plant
+flower_pot_0169, flower_pot, plant
+glass_box_0182, glass_box, curtain
+glass_box_0183, glass_box, dresser
+glass_box_0243, glass_box, range_hood
+glass_box_0267, glass_box, tv_stand
+lamp_0130, lamp, range_hood
+lamp_0138, lamp, plant
+mantel_0303, mantel, bookshelf
+mantel_0366, mantel, xbox
+mantel_0375, mantel, tv_stand
+night_stand_0203, night_stand, tv_stand
+night_stand_0207, night_stand, table
+night_stand_0209, night_stand, desk
+night_stand_0210, night_stand, dresser
+night_stand_0220, night_stand, dresser
+night_stand_0223, night_stand, dresser
+night_stand_0224, night_stand, dresser
+night_stand_0226, night_stand, dresser
+night_stand_0228, night_stand, dresser
+night_stand_0236, night_stand, dresser
+night_stand_0241, night_stand, dresser
+night_stand_0247, night_stand, dresser
+night_stand_0250, night_stand, table
+night_stand_0252, night_stand, dresser
+night_stand_0254, night_stand, glass_box
+night_stand_0257, night_stand, dresser
+night_stand_0261, night_stand, dresser
+night_stand_0266, night_stand, dresser
+night_stand_0270, night_stand, dresser
+night_stand_0274, night_stand, dresser
+night_stand_0277, night_stand, dresser
+night_stand_0279, night_stand, dresser
+night_stand_0282, night_stand, table
+night_stand_0283, night_stand, table
+night_stand_0285, night_stand, tv_stand
+piano_0236, piano, table
+piano_0237, piano, table
+piano_0298, piano, monitor
+piano_0322, piano, table
+plant_0246, plant, flower_pot
+plant_0252, plant, keyboard
+plant_0258, plant, flower_pot
+plant_0261, plant, flower_pot
+plant_0264, plant, flower_pot
+plant_0267, plant, flower_pot
+plant_0268, plant, flower_pot
+plant_0290, plant, flower_pot
+plant_0318, plant, flower_pot
+plant_0319, plant, flower_pot
+plant_0324, plant, flower_pot
+plant_0325, plant, flower_pot
+radio_0111, radio, bottle
+radio_0115, radio, tv_stand
+radio_0116, radio, tv_stand
+radio_0120, radio, tv_stand
+range_hood_0117, range_hood, car
+range_hood_0157, range_hood, mantel
+range_hood_0158, range_hood, tv_stand
+range_hood_0180, range_hood, stairs
+range_hood_0189, range_hood, tv_stand
+sink_0134, sink, bookshelf
+sink_0148, sink, toilet
+stairs_0139, stairs, curtain
+stool_0096, stool, chair
+stool_0103, stool, table
+table_0407, table, desk
+table_0411, table, desk
+table_0412, table, desk
+table_0420, table, desk
+table_0427, table, desk
+table_0429, table, desk
+table_0435, table, desk
+table_0439, table, desk
+table_0445, table, desk
+table_0450, table, desk
+table_0456, table, desk
+table_0467, table, desk
+table_0472, table, desk
+table_0474, table, desk
+table_0481, table, desk
+table_0484, table, desk
+tent_0170, tent, toilet
+tv_stand_0269, tv_stand, bookshelf
+tv_stand_0282, tv_stand, table
+tv_stand_0289, tv_stand, table
+tv_stand_0296, tv_stand, stairs
+tv_stand_0302, tv_stand, bench
+tv_stand_0314, tv_stand, dresser
+tv_stand_0355, tv_stand, monitor
+tv_stand_0357, tv_stand, dresser
+vase_0478, vase, flower_pot
+vase_0480, vase, cup
+vase_0483, vase, flower_pot
+vase_0490, vase, cup
+vase_0523, vase, flower_pot
+vase_0531, vase, cup
+vase_0534, vase, cup
+vase_0537, vase, cup
+vase_0548, vase, cup
+vase_0553, vase, bowl
+vase_0557, vase, bottle
+vase_0559, vase, cup
+vase_0568, vase, bottle
+vase_0572, vase, cup
+wardrobe_0095, wardrobe, bookshelf
+wardrobe_0099, wardrobe, dresser
+wardrobe_0100, wardrobe, xbox
+wardrobe_0105, wardrobe, xbox
+xbox_0105, xbox, dresser
+xbox_0115, xbox, bookshelf
