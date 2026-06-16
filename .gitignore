@@ -5,6 +5,7 @@ __pycache__/
 modelnet40_train_data/
 .idea/
 task1/modelnet40_normal_resampled
+task1/modelnet40_csv_test_package/test_data
 task1/model/
 task1/checkpoint_best.pth
 *.pth

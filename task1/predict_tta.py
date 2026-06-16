@@ -2,8 +2,8 @@
 predict_tta.py — PointMLP ModelNet40 测试集预测脚本（TTA 软投票版）
 
 运行流程：
-  1. 从 modelnet40_test.txt 读取所有测试样本文件名
-  2. 根据文件名前缀解析类别目录，加载原始点云（每个文件约 10000 点）
+  1. 从 modelnet40_csv_test_package/test_ids.txt 读取所有测试样本 ID
+  2. 从 modelnet40_csv_test_package/test_data/{id}.txt 加载原始点云（每个文件约 10000 点）
   3. 加载 checkpoint_best.pth 中保存的模型权重
   4. TTA 推理：重复进行 N_VOTES 次随机采样（每次随机采 1024 个点，无任何数据增强），
      累加每次的 softmax 概率，最终对平均概率取 argmax 作为预测类别（软投票）
@@ -29,9 +29,9 @@ import torch.nn.functional as F
 # ============================================================
 # 参数配置（按需修改）
 # ============================================================
-DATA_ROOT       = "./modelnet40_normal_resampled"   # 数据集根目录
-CHECKPOINT_PATH = "./checkpoint_best.pth"           # 模型权重文件路径
-OUTPUT_CSV      = "./predictions.csv"               # 输出 CSV 路径
+TEST_PACKAGE_DIR = "./modelnet40_csv_test_package"  # 测试数据包根目录
+CHECKPOINT_PATH  = "./checkpoint_best.pth"          # 模型权重文件路径
+OUTPUT_CSV       = "./predictions.csv"              # 输出 CSV 路径
 
 NPOINT    = 1024   # 每次采样点数（须与训练时保持一致）
 N_VOTES   = 10     # TTA 投票轮数（越多越稳定，推荐 10~20）
@@ -136,54 +136,45 @@ def load_checkpoint(net: Model, path: str, device: torch.device) -> None:
 # 3. 原始点云数据集（只加载，不采样不增强）
 # ============================================================
 class RawTestDataset(torch.utils.data.Dataset):
-    """加载 ModelNet40 测试集原始点云，不做任何采样和数据增强。
+    """加载测试集原始点云，不做任何采样和数据增强。
 
     每个样本返回全量点云（约 10000 点），TTA 推理时再随机采样 NPOINT 点。
-    同时记录每个样本的文件名（去掉 .txt 后缀的 ID），用于输出 CSV。
+    同时记录每个样本的文件名 ID，用于输出 CSV。
+
+    数据来源：
+      - 类别名称 : {root}/class_names.txt
+      - 样本 ID  : {root}/test_ids.txt（每行一个 ID，如 test_000001）
+      - 点云文件 : {root}/test_data/{id}.txt（CSV 格式，6 列 x,y,z,nx,ny,nz）
 
     Args:
-        root  : modelnet40_normal_resampled 目录路径
+        root  : modelnet40_csv_test_package 目录路径
         cache : 是否将所有点云预加载到内存（加速推理，内存约 2~3 GB）
     """
 
     def __init__(self, root: str, cache: bool = True):
         # 加载 40 个类别名称
-        shape_names_path = os.path.join(root, "modelnet40_shape_names.txt")
-        with open(shape_names_path, "r") as f:
+        class_names_path = os.path.join(root, "class_names.txt")
+        with open(class_names_path, "r") as f:
             class_names = [line.strip() for line in f if line.strip()]
         self.class_names = class_names
         self.class2idx   = {name: i for i, name in enumerate(class_names)}
 
-        # 按名称长度降序排列，防止短名称误匹配（例如 "desk" 误匹配 "night_stand"）
-        sorted_classes = sorted(class_names, key=len, reverse=True)
-
-        # 读取测试集文件名列表
-        test_txt_path = os.path.join(root, "modelnet40_test.txt")
-        with open(test_txt_path, "r") as f:
+        # 读取测试样本 ID 列表
+        test_ids_path = os.path.join(root, "test_ids.txt")
+        with open(test_ids_path, "r") as f:
             sample_ids = [line.strip() for line in f if line.strip()]
 
-        # 解析每个样本的类别名称和文件路径
+        # 构建样本列表；测试集无真实标签，label_idx 置为 -1
+        data_dir = os.path.join(root, "test_data")
         self.samples: list[tuple[str, str, int]] = []  # (file_id, abs_path, label_idx)
         skipped = 0
         for sid in sample_ids:
-            class_name = None
-            for cn in sorted_classes:
-                if sid.startswith(cn + "_"):
-                    class_name = cn
-                    break
-            if class_name is None:
-                print(f"  [警告] 无法解析类别: {sid}，跳过")
-                skipped += 1
-                continue
-
-            abs_path = os.path.join(root, class_name, sid + ".txt")
-            abs_path = abs_path.replace("/", os.sep)
+            abs_path = os.path.join(data_dir, sid + ".txt")
             if not os.path.isfile(abs_path):
                 print(f"  [警告] 文件不存在: {abs_path}，跳过")
                 skipped += 1
                 continue
-
-            self.samples.append((sid, abs_path, self.class2idx[class_name]))
+            self.samples.append((sid, abs_path, -1))
 
         print(
             f"[数据集] 测试样本总数: {len(self.samples)}"
@@ -390,7 +381,7 @@ def main():
     print("=" * 60)
     print(" PointMLP ModelNet40 预测脚本（TTA 软投票）")
     print("=" * 60)
-    print(f"  数据集路径   : {DATA_ROOT}")
+    print(f"  测试数据包   : {TEST_PACKAGE_DIR}")
     print(f"  权重文件     : {CHECKPOINT_PATH}")
     print(f"  输出 CSV     : {OUTPUT_CSV}")
     print(f"  采样点数     : {NPOINT}")
@@ -414,7 +405,7 @@ def main():
 
     # —— 3. 加载测试集 ——
     print("[数据集] 正在加载测试集...")
-    test_dataset = RawTestDataset(root=DATA_ROOT, cache=True)
+    test_dataset = RawTestDataset(root=TEST_PACKAGE_DIR, cache=True)
 
     # —— 4. TTA 推理 ——
     file_ids, pred_names = predict_tta(
